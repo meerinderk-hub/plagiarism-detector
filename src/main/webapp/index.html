@@ -3,21 +3,21 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Plagiarism Detection Using Word Frequency</title>
+  <title>TF-IDF Document Similarity</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="./">Word Frequency Similarity</a>
+    <a class="brand" href="./">TF-IDF Document Similarity</a>
     <nav><a href="./">New comparison</a><a href="reports">Reports</a><a href="documents">Documents</a></nav>
   </header>
 
   <main>
     <h1>Compare documents</h1>
-    <p class="lead">Paste text or upload .txt files. Every pair of documents is compared by how many words
-      they share, and the result is saved as a report.</p>
+    <p class="lead">Paste text or upload .txt, .pdf or .docx files. Each pair is compared using TF-IDF weighted cosine similarity, and the result is saved as a report.</p>
 
-    <form id="form" method="post" action="compare" accept-charset="UTF-8">
+    <form id="form" method="post" action="compare" enctype="multipart/form-data" accept-charset="UTF-8">
+      <p class="muted">PDF and DOCX are extracted by Java on the server. Scanned image-only PDFs are not supported. Files: max 5 MB each.</p>
       <div id="docs"></div>
 
       <div class="actions">
@@ -30,10 +30,6 @@
       </div>
     </form>
 
-    <div class="notice">
-      <strong>Educational indicator only.</strong> The percentage shows shared vocabulary, not proof of
-      plagiarism. Common topics, quotations and technical terms also raise the score.
-    </div>
   </main>
 
   <script src="app.js"></script>

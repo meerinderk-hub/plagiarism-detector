@@ -70,3 +70,11 @@ table.history { width: 100%; border-collapse: collapse; background: var(--card);
 .history th, .history td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--line); }
 .history th { background: #f0f2f9; font-size: .85rem; color: var(--muted); }
 .history a { color: var(--accent); font-weight: 600; text-decoration: none; }
+
+/* Added for secondary TF-IDF score and phrase-matching preview */
+.cosine-box { margin: 14px 0; padding: 12px 14px; background: #edf5ff; border: 1px solid #c8defe; border-radius: 9px; }
+.cosine-box .muted { margin: 5px 0 0; font-size: .9rem; }
+.preview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; }
+.preview-grid h4 { margin: 6px 0; }
+.preview { white-space: pre-wrap; overflow-wrap: anywhere; background: #f8f9fc; border: 1px solid var(--line); border-radius: 8px; max-height: 290px; overflow: auto; padding: 12px; font-size: .89rem; }
+.preview mark { background: #ffdf69; color: #292310; padding: 1px 0; border-radius: 2px; }

@@ -29,10 +29,10 @@ public class RunDao {
     }
 
     /** CREATE the pair reports of a run in one batch. */
-    public void insertReports(Connection c, long runId, long[] docIds, List<PairRecord> pairs) throws SQLException {
+    public void insertReports(Connection c, long runId, long[] docIds, List<PairRecord> pairs, double[][] cosine) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement(
                 "INSERT INTO comparison_reports (run_id, doc_a_id, doc_b_id, words_a, words_b, "
-                + "common_unique, overlap_words, similarity, common_words) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
+                + "common_unique, overlap_words, similarity, cosine_similarity, common_words) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")) {
             for (PairRecord p : pairs) {
                 PairResult r = p.result();
                 ps.setLong(1, runId);
@@ -43,7 +43,8 @@ public class RunDao {
                 ps.setInt(6, r.commonWords().size());
                 ps.setInt(7, r.overlap());
                 ps.setBigDecimal(8, BigDecimal.valueOf(r.similarity()));
-                ps.setString(9, serialize(r.commonWords()));
+                ps.setBigDecimal(9, BigDecimal.valueOf(cosine[p.indexA()][p.indexB()]));
+                ps.setString(10, serialize(r.commonWords()));
                 ps.addBatch();
             }
             ps.executeBatch();
@@ -52,7 +53,7 @@ public class RunDao {
 
     /** READ (list) - newest runs first with their highest similarity. */
     public List<RunSummary> listRuns() throws SQLException {
-        String sql = "SELECT r.id, r.created_at, r.doc_count, COALESCE(MAX(p.similarity), 0) AS top "
+        String sql = "SELECT r.id, r.created_at, r.doc_count, COALESCE(MAX(p.cosine_similarity), 0) AS top "
                    + "FROM comparison_runs r LEFT JOIN comparison_reports p ON p.run_id = r.id "
                    + "GROUP BY r.id, r.created_at, r.doc_count ORDER BY r.id DESC LIMIT 50";
         List<RunSummary> out = new ArrayList<>();
@@ -88,19 +89,20 @@ public class RunDao {
 
             List<ReportRow> rows = new ArrayList<>();
             try (PreparedStatement ps = c.prepareStatement(
-                    "SELECT da.title AS ta, db.title AS tb, p.words_a, p.words_b, p.common_unique, "
-                    + "p.overlap_words, p.similarity, p.common_words "
+                    "SELECT da.title AS ta, db.title AS tb, LEFT(da.content, 4500) AS ca, LEFT(db.content, 4500) AS cb, p.words_a, p.words_b, p.common_unique, "
+                    + "p.overlap_words, p.similarity, p.cosine_similarity, p.common_words "
                     + "FROM comparison_reports p "
                     + "JOIN documents da ON da.id = p.doc_a_id "
                     + "JOIN documents db ON db.id = p.doc_b_id "
-                    + "WHERE p.run_id = ? ORDER BY p.similarity DESC, p.id")) {
+                    + "WHERE p.run_id = ? ORDER BY p.cosine_similarity DESC, p.id")) {
                 ps.setLong(1, runId);
                 try (ResultSet rs = ps.executeQuery()) {
                     while (rs.next()) {
                         rows.add(new ReportRow(rs.getString("ta"), rs.getString("tb"),
                                 rs.getInt("words_a"), rs.getInt("words_b"), rs.getInt("common_unique"),
                                 rs.getInt("overlap_words"), rs.getDouble("similarity"),
-                                rs.getString("common_words")));
+                                rs.getDouble("cosine_similarity"), rs.getString("common_words"),
+                                rs.getString("ca"), rs.getString("cb")));
                     }
                 }
             }

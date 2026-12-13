@@ -1,6 +1,7 @@
 package com.plagiarism.view;
 
 import com.plagiarism.model.*;
+import com.plagiarism.util.MatchHighlighter;
 
 import java.text.SimpleDateFormat;
 import java.util.List;
@@ -45,7 +46,7 @@ public final class HtmlPages {
         return "<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"UTF-8\">"
             + "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
             + "<title>" + escape(title) + "</title><link rel=\"stylesheet\" href=\"" + ctx + "/style.css\"></head><body>"
-            + "<header class=\"top\"><a class=\"brand\" href=\"" + ctx + "/\">Word Frequency Similarity</a>"
+            + "<header class=\"top\"><a class=\"brand\" href=\"" + ctx + "/\">TF-IDF Document Similarity</a>"
             + "<nav><a href=\"" + ctx + "/\">New comparison</a><a href=\"" + ctx + "/reports\">Reports</a>"
             + "<a href=\"" + ctx + "/documents\">Documents</a></nav></header>"
             + "<main>" + body + "</main></body></html>";
@@ -75,28 +76,34 @@ public final class HtmlPages {
           .append("</p></div>")
           .append(deleteForm(ctx, "/reports", run.id(), "Delete this report?", "Delete report"))
           .append("</div>");
-        sb.append("<div class=\"notice\"><strong>Educational indicator only.</strong> This score measures how much "
-            + "vocabulary two texts share. It cannot tell copying from a common topic, quotation or shared "
-            + "terminology, and it is not a plagiarism verdict. A person should review the texts.</div>");
-        sb.append("<p class=\"formula\">similarity = 2 &times; &Sigma; min(freq<sub>A</sub>, freq<sub>B</sub>) "
-            + "&divide; (words<sub>A</sub> + words<sub>B</sub>) &times; 100</p>");
+        sb.append("<p class=\"formula\">TF-IDF cosine similarity = "
+            + "(A &middot; B) &divide; (&#8741;A&#8741; &times; &#8741;B&#8741;) &times; 100</p>");
 
         for (ReportRow r : run.rows()) {
             sb.append("<section class=\"card pair\">");
             sb.append("<div class=\"pair-head\"><h2>").append(escape(r.titleA())).append(" <span>vs</span> ")
               .append(escape(r.titleB())).append("</h2>");
-            sb.append("<div class=\"score ").append(bandClass(r.similarity())).append("\">")
-              .append(pct(r.similarity())).append("%</div></div>");
-            sb.append("<div class=\"bar\"><div class=\"fill ").append(bandClass(r.similarity()))
-              .append("\" style=\"width:").append(pct(r.similarity())).append("%\"></div></div>");
-            sb.append("<p class=\"band\">").append(band(r.similarity())).append("</p>");
+            sb.append("<div class=\"score ").append(bandClass(r.cosineSimilarity())).append("\">")
+              .append(pct(r.cosineSimilarity())).append("%</div></div>");
+            sb.append("<div class=\"bar\"><div class=\"fill ").append(bandClass(r.cosineSimilarity()))
+              .append("\" style=\"width:").append(pct(r.cosineSimilarity())).append("%\"></div></div>");
+            sb.append("<p class=\"band\">").append(band(r.cosineSimilarity())).append("</p>");
             sb.append("<dl class=\"stats\">")
               .append("<div><dt>Words in A</dt><dd>").append(r.wordsA()).append("</dd></div>")
               .append("<div><dt>Words in B</dt><dd>").append(r.wordsB()).append("</dd></div>")
               .append("<div><dt>Shared distinct words</dt><dd>").append(r.commonUnique()).append("</dd></div>")
               .append("<div><dt>Overlap (sum of min counts)</dt><dd>").append(r.overlap()).append("</dd></div>")
               .append("</dl>");
+            sb.append("<p class=\"muted\">Similarity score: TF-IDF weighted cosine. "
+              + "The word counts and shared words below provide supporting detail.</p>");
             appendCommonWords(sb, r.commonWords());
+            String[] marked = MatchHighlighter.highlightedPair(r.contentA(), r.contentB());
+            sb.append("<h3>Highlighted matching passages</h3>")
+              .append("<p class=\"muted\">Yellow marks show matching sequences of at least 3 words; ")
+              .append("comparison is lexical, not semantic. Previews show at most 4,500 characters of each document.</p>")
+              .append("<div class=\"preview-grid\"><div><h4>Document A</h4><div class=\"preview\">")
+              .append(marked[0]).append("</div></div><div><h4>Document B</h4><div class=\"preview\">")
+              .append(marked[1]).append("</div></div></div>");
             sb.append("</section>");
         }
         return layout(ctx, "Report #" + run.id(), sb.toString());
@@ -130,7 +137,7 @@ public final class HtmlPages {
             sb.append("<p class=\"muted\">No comparisons yet.</p>");
         } else {
             sb.append("<table class=\"history\"><thead><tr><th>Report</th><th>Date</th><th>Documents</th>"
-                + "<th>Highest similarity</th><th></th></tr></thead><tbody>");
+                + "<th>Highest TF-IDF cosine</th><th></th></tr></thead><tbody>");
             for (RunSummary r : runs) {
                 sb.append("<tr><td><a href=\"").append(ctx).append("/report?id=").append(r.id()).append("\">#")
                   .append(r.id()).append("</a></td><td>").append(date(r.createdAt())).append("</td><td>")

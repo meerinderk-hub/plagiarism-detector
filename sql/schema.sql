@@ -30,7 +30,8 @@ CREATE TABLE IF NOT EXISTS comparison_reports (
   words_b        INT          NOT NULL,
   common_unique  INT          NOT NULL,   -- number of distinct shared words
   overlap_words  INT          NOT NULL,   -- sum of min(freqA, freqB)
-  similarity     DECIMAL(5,2) NOT NULL,   -- percentage 0-100
+  similarity     DECIMAL(5,2) NOT NULL,   -- original word-overlap Dice score
+  cosine_similarity DECIMAL(5,2) NOT NULL DEFAULT 0, -- corpus TF-IDF cosine
   common_words   MEDIUMTEXT   NOT NULL,   -- "word:count,word:count,..."
   FOREIGN KEY (run_id)   REFERENCES comparison_runs(id) ON DELETE CASCADE,
   FOREIGN KEY (doc_a_id) REFERENCES documents(id)       ON DELETE CASCADE,
